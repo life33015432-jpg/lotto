@@ -264,6 +264,4 @@ async function run() {
 }
 
 run();
-```[cite: 2]
 
-저장소에서 `scripts/update-lotto.js` 경로에 위 내용을 저장한 뒤 커밋하고, `Run workflow`를 다시 실행해 보세요[cite: 2, 3].
