@@ -45,21 +45,41 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      position: relative;
+      gap: 8px;
+      padding: 0 2px;
     }
-    .brand-title { font-size: 1.45rem; font-weight: 900; letter-spacing: -0.5px; color: var(--primary-accent); margin: 0 auto; }
+    .brand-title { font-size: 1.32rem; font-weight: 900; letter-spacing: -0.5px; color: var(--primary-accent); }
+    .header-action-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
     .btn-notice-open {
-      position: absolute;
-      right: 0;
-      top: 2px;
       background: var(--card-inner);
       border: 1px solid var(--border-color);
       color: var(--primary-accent);
-      padding: 5px 10px;
+      padding: 5px 9px;
       border-radius: 8px;
-      font-size: 0.76rem;
+      font-size: 0.75rem;
       font-weight: 700;
       cursor: pointer;
+    }
+    .btn-prev-hit-popup {
+      background: rgba(245, 158, 11, 0.16);
+      border: 1px solid rgba(245, 158, 11, 0.48);
+      color: #fbbf24;
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 5px 9px;
+      border-radius: 8px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .btn-prev-hit-popup:active, .btn-notice-open:active {
+      transform: scale(0.96);
     }
 
     .ball {
@@ -105,7 +125,7 @@
     .ball.selected-ring { outline: 2.5px solid #fff; outline-offset: 1px; }
 
     .header-panel { text-align: center; padding: 6px 0; }
-    .stat-badge-row { display: flex; justify-content: center; gap: 8px; margin-top: 6px; font-size: 0.8rem; color: var(--text-sub); }
+    .stat-badge-row { display: flex; justify-content: center; gap: 8px; margin-top: 8px; font-size: 0.8rem; color: var(--text-sub); }
     .stat-badge { background: var(--card-inner); padding: 3px 12px; border-radius: 20px; border: 1px solid var(--border-color); }
     .stat-badge b { color: var(--secondary-accent); font-weight: 700; }
 
@@ -221,23 +241,6 @@
       font-size: 0.84rem;
       font-weight: 800;
       cursor: pointer;
-    }
-
-    .btn-prev-hit-popup {
-      background: rgba(245, 158, 11, 0.16);
-      border: 1px solid rgba(245, 158, 11, 0.48);
-      color: #fbbf24;
-      font-size: 0.72rem;
-      font-weight: 700;
-      padding: 4px 8px;
-      border-radius: 7px;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-    }
-    .btn-prev-hit-popup:active {
-      transform: scale(0.96);
     }
 
     .engine-toggle-group { display: flex; gap: 6px; background: #0e1726; padding: 4px; border-radius: 10px; margin-bottom: 10px; }
@@ -888,7 +891,10 @@
     <header class="header-panel">
       <div class="header-top-row">
         <div class="brand-title">Aipluslotto.com</div>
-        <button class="btn-notice-open" onclick="openNoticeModal()">📢 공지사항</button>
+        <div class="header-action-group">
+          <button type="button" class="btn-prev-hit-popup" onclick="openPrevHitModal()">🔍 전 회차 적중</button>
+          <button type="button" class="btn-notice-open" onclick="openNoticeModal()">📢 공지사항</button>
+        </div>
       </div>
       <div class="stat-badge-row">
         <span class="stat-badge">당일 접속 <b id="daily-visitor-count">-</b>명</span>
@@ -924,10 +930,7 @@
       <section class="card freq-pool-card">
         <div class="title-row">
           <h3 style="color:var(--primary-accent);">📊 다빈도 상위 번호 풀 (15~30수)</h3>
-          <div style="display:flex; align-items:center; gap:6px;">
-            <button type="button" class="btn-prev-hit-popup" onclick="openPrevHitModal()">🔍 전 회차 적중</button>
-            <span style="font-size:0.73rem; color:var(--success-accent); font-weight:700;" id="freq-pool-scope-badge">직전 100회 기준</span>
-          </div>
+          <span style="font-size:0.73rem; color:var(--success-accent); font-weight:700;" id="freq-pool-scope-badge">직전 100회 기준</span>
         </div>
 
         <div class="freq-controls-row">
@@ -973,10 +976,7 @@
       <section class="card">
         <div class="title-row">
           <h3>2대 번호 추천 엔진</h3>
-          <div style="display:flex; align-items:center; gap:6px;">
-            <button type="button" class="btn-prev-hit-popup" onclick="openPrevHitModal()">🔍 전 회차 적중</button>
-            <button class="btn-sm" style="background:var(--card-inner); border:1px solid var(--secondary-accent); color:var(--secondary-accent); font-weight:700;" onclick="applyCurrentEngineCandidates()">적용</button>
-          </div>
+          <button class="btn-sm" style="background:var(--card-inner); border:1px solid var(--secondary-accent); color:var(--secondary-accent); font-weight:700;" onclick="applyCurrentEngineCandidates()">적용</button>
         </div>
 
         <div class="engine-toggle-group">
@@ -1241,7 +1241,6 @@
         return;
       }
 
-      // 직전 회차 (검증 대상 회차) 및 그 이전 사전 학습 데이터
       const targetDraw = STATE.historyDB[0];
       const priorHistory = STATE.historyDB.slice(1);
       const verifyRound = Number(targetDraw.round || 0);
@@ -1249,7 +1248,6 @@
       const winSet = new Set(winNums);
       const bonusNum = Number(targetDraw.bonus || 0);
 
-      // 상단 직전 회차 실제 당첨번호 렌더
       const titleEl = document.getElementById('hit-modal-title');
       if (titleEl) titleEl.innerText = `🔍 제 ${verifyRound}회 전 회차 적중 검증`;
 
@@ -1274,14 +1272,12 @@
         targetBallsRow.appendChild(bonusBall);
       }
 
-      // 1. 2대 번호 추천 엔진(AI 딥러닝 / 통계 스코어링)의 전 회차 기준 12수 재산출
       const prevAiCandidates = derive12CandidatesByIntegratedAI(verifyRound);
       const prevScoreCandidates = derive12CandidatesByStats(priorHistory, verifyRound).candidates;
 
       renderEngineHitRow(prevAiCandidates, winSet, bonusNum, 'hit-ai-badge', 'hit-ai-balls');
       renderEngineHitRow(prevScoreCandidates, winSet, bonusNum, 'hit-score-badge', 'hit-score-balls');
 
-      // 2. 다빈도 상위 번호 풀 (15, 20, 25, 30수) 각각 포함 여부 검증
       const winEl = document.getElementById('sel-freq-window');
       const bonusEl = document.getElementById('sel-freq-bonus');
       const winVal = winEl ? winEl.value : '100';
