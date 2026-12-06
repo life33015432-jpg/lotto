@@ -223,6 +223,23 @@
       cursor: pointer;
     }
 
+    .btn-prev-hit-popup {
+      background: rgba(245, 158, 11, 0.16);
+      border: 1px solid rgba(245, 158, 11, 0.48);
+      color: #fbbf24;
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 4px 8px;
+      border-radius: 7px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .btn-prev-hit-popup:active {
+      transform: scale(0.96);
+    }
+
     .engine-toggle-group { display: flex; gap: 6px; background: #0e1726; padding: 4px; border-radius: 10px; margin-bottom: 10px; }
     .engine-tab-btn { flex: 1; padding: 8px 0; background: transparent; border: none; border-radius: 7px; color: var(--text-sub); font-size: 0.8rem; font-weight: 700; cursor: pointer; transition: 0.2s; }
     .engine-tab-btn.active.engine-ai { background: var(--secondary-accent); color: #fff; box-shadow: 0 2px 6px rgba(59,130,246,0.35); }
@@ -252,7 +269,7 @@
     .dragon-chip-val { font-size: 0.76rem; color: #cbd5e1; font-weight: 800; margin-top: 2px; }
     .chip-c-ai { color: #06b6d4; border-color: rgba(6, 182, 212, 0.35); }
     .chip-c-stat { color: #c084fc; border-color: rgba(192, 132, 252, 0.35); }
-    .chip-c-spot { color: #fbbf24; border-color: rgba(251, 191, 36, 0.35); }
+    .chip-c-freq { color: #fbbf24; border-color: rgba(251, 191, 36, 0.35); }
 
     .dragon-track {
       display: flex;
@@ -395,6 +412,180 @@
     .btn-qr { background: rgba(16,185,129,0.2); color: var(--success-accent); border: 1px solid rgba(16,185,129,0.4); }
     .btn-save-all { background: var(--secondary-accent); color: #fff; }
     .btn-reset { background: rgba(148,163,184,0.15); color: var(--text-sub); border: 1px solid var(--border-color); }
+
+    /* 전 회차 적중 검증 팝업 스타일 */
+    .hit-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.82);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      z-index: 2100;
+      padding: 12px;
+      backdrop-filter: blur(4px);
+    }
+    .hit-modal-backdrop.open { display: flex; }
+    .hit-modal-card {
+      width: 100%;
+      max-width: 470px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: #162032;
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      padding: 16px;
+      color: var(--text-main);
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.75);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .hit-modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border-color);
+      padding-bottom: 10px;
+    }
+    .hit-modal-header h4 {
+      font-size: 1rem;
+      font-weight: 800;
+      color: var(--primary-accent);
+    }
+    .hit-target-banner {
+      background: #0e1726;
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .hit-target-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.78rem;
+      color: var(--text-sub);
+    }
+    .hit-target-balls {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+    .hit-section-box {
+      background: var(--card-inner);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .hit-section-title {
+      font-size: 0.84rem;
+      font-weight: 800;
+      color: #e2e8f0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .hit-engine-row {
+      background: #0f172a;
+      border: 1px solid #26354d;
+      border-radius: 9px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .hit-engine-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.78rem;
+    }
+    .hit-badge-score {
+      background: rgba(16, 185, 129, 0.18);
+      border: 1px solid rgba(16, 185, 129, 0.45);
+      color: #34d399;
+      padding: 2px 8px;
+      border-radius: 12px;
+      font-weight: 800;
+      font-size: 0.74rem;
+    }
+    .hit-badge-zero {
+      background: rgba(148, 163, 184, 0.15);
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      color: #94a3b8;
+      padding: 2px 8px;
+      border-radius: 12px;
+      font-weight: 700;
+      font-size: 0.74rem;
+    }
+    .hit-mini-balls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+    .ball-dimmed {
+      opacity: 0.32;
+      filter: grayscale(60%);
+    }
+    .ball-hit-glow {
+      outline: 2px solid #10b981;
+      outline-offset: 1px;
+      box-shadow: 0 0 8px rgba(16, 185, 129, 0.75);
+    }
+    .ball-bonus-glow {
+      outline: 2px dashed #f59e0b;
+      outline-offset: 1px;
+    }
+    .hit-pool-table {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .hit-pool-row {
+      background: #0f172a;
+      border: 1px solid #26354d;
+      border-radius: 9px;
+      padding: 8px 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+    .hit-pool-row.active-k {
+      border-color: rgba(245, 158, 11, 0.65);
+      background: rgba(245, 158, 11, 0.08);
+    }
+    .hit-pool-left {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .hit-pool-k-label {
+      font-size: 0.82rem;
+      font-weight: 800;
+      color: #f8fafc;
+    }
+    .hit-pool-matched-nums {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      flex-wrap: wrap;
+      min-height: 24px;
+    }
+    .hit-pool-right {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 4px;
+      flex-shrink: 0;
+    }
 
     .notice-modal-backdrop {
       position: fixed;
@@ -620,8 +811,8 @@
 <body>
 
   <!-- 별도 창: 공지사항 및 이용 안내 모달 -->
-  <div class="notice-modal-backdrop" id="legal-notice-modal">
-    <div class="notice-card">
+  <div class="notice-modal-backdrop" id="legal-notice-modal" onclick="closeNoticeModal(event)">
+    <div class="notice-card" onclick="event.stopPropagation()">
       <div class="notice-header">
         <span>📢 공지사항 및 이용 안내</span>
         <button onclick="closeNoticeModal()" style="background:none; border:none; color:#94a3b8; font-size:1.3rem; cursor:pointer;">&times;</button>
@@ -629,13 +820,67 @@
       <div class="notice-body">
         <p><b>Aipluslotto.com</b>은 수학적 확률 모델과 역대 당첨 통계 시뮬레이션을 제공하는 보조 서비스이며, <b>당첨을 보장하지 않습니다.</b></p>
         <div class="notice-box">
-          • <b>공식 확인 의무</b>: 최종 당첨 확인 및 복권 구매는 동행복권 발매 단말기 및 공식 웹사이트 공고를 기준으로 확인하셔야 합니다.<br/><br/>
-          • <b>청소년 보호법 준수</b>: 복권 및 복권기금법 제5조에 의거하여 <b>만 19세 미만 청소년은 복권 구매 및 당첨금 수령이 불가</b>합니다.<br/><br/>
-          • <b>구매 한도 규정</b>: 복권은 1인 1회 10만 원을 초과하여 구매할 수 없으며 과도한 몰입을 방지합니다.<br/><br/>
-          • <b>도박문제 무료 상담</b>: <b>국번없이 1336</b> (한국도박문제예방치유원 24시간 무료 지원)
+- <b>공식 확인 의무</b>: 최종 당첨 확인 및 복권 구매는 동행복권 발매 단말기 및 공식 웹사이트 공고를 기준으로 확인하셔야 합니다.<br/><br/>
+- <b>청소년 보호법 준수</b>: 복권 및 복권기금법 제5조에 의거하여 <b>만 19세 미만 청소년은 복권 구매 및 당첨금 수령이 불가</b>합니다.<br/><br/>
+- <b>구매 한도 규정</b>: 복권은 1인 1회 10만 원을 초과하여 구매할 수 없으며 과도한 몰입을 방지합니다.<br/><br/>
+- <b>도박문제 무료 상담</b>: <b>국번없이 1336</b> (한국도박문제예방치유원 24시간 무료 지원)
         </div>
       </div>
       <button class="notice-btn-confirm" onclick="closeNoticeModal()">확인 및 닫기</button>
+    </div>
+  </div>
+
+  <!-- 별도 창: 전 회차 적중 검증 팝업 모달 -->
+  <div class="hit-modal-backdrop" id="prev-hit-modal" onclick="closePrevHitModal(event)">
+    <div class="hit-modal-card" onclick="event.stopPropagation()">
+      <div class="hit-modal-header">
+        <h4 id="hit-modal-title">🔍 전 회차 적중 검증 리포트</h4>
+        <button onclick="closePrevHitModal()" style="background:none; border:none; color:#94a3b8; font-size:1.4rem; line-height:1; cursor:pointer;">&times;</button>
+      </div>
+
+      <!-- 직전 회차 실제 당첨번호 -->
+      <div class="hit-target-banner">
+        <div class="hit-target-top">
+          <span id="hit-target-round-label" style="font-weight:700; color:#f8fafc;">제 -회 실제 당첨번호</span>
+          <span style="font-size:0.7rem; color:#94a3b8;">사전 데이터 기준 역산 검증</span>
+        </div>
+        <div class="hit-target-balls" id="hit-target-balls-row"></div>
+      </div>
+
+      <!-- 1. 2대 번호 추천 엔진 전 회차 적중 결과 -->
+      <div class="hit-section-box">
+        <div class="hit-section-title">
+          <span>🤖 2대 번호 추천 엔진 전 회차 적중</span>
+          <span style="font-size:0.7rem; color:#94a3b8; font-weight:500;">각 12개 후보수 기준</span>
+        </div>
+
+        <div class="hit-engine-row">
+          <div class="hit-engine-head">
+            <span style="font-weight:700; color:#60a5fa;">AI 딥러닝 통합 엔진 (12수)</span>
+            <span id="hit-ai-badge" class="hit-badge-score">0개 적중</span>
+          </div>
+          <div class="hit-mini-balls" id="hit-ai-balls"></div>
+        </div>
+
+        <div class="hit-engine-row">
+          <div class="hit-engine-head">
+            <span style="font-weight:700; color:#c084fc;">통계 스코어링 엔진 (12수)</span>
+            <span id="hit-score-badge" class="hit-badge-score">0개 적중</span>
+          </div>
+          <div class="hit-mini-balls" id="hit-score-balls"></div>
+        </div>
+      </div>
+
+      <!-- 2. 다빈도 상위 번호 풀 (15 · 20 · 25 · 30수) 전 회차 포함 현황 -->
+      <div class="hit-section-box">
+        <div class="hit-section-title">
+          <span>📊 다빈도 상위 번호 풀 포함 현황</span>
+          <span id="hit-pool-criteria-label" style="font-size:0.72rem; color:var(--primary-accent);">직전 100회 · 본번호</span>
+        </div>
+        <div class="hit-pool-table" id="hit-pool-comparison-list"></div>
+      </div>
+
+      <button class="notice-btn-confirm" onclick="closePrevHitModal()">확인 및 닫기</button>
     </div>
   </div>
 
@@ -675,11 +920,14 @@
         </div>
       </section>
 
-      <!-- 2. 다빈도 상위 번호 풀 (15 · 20 · 25 · 30수 압축 추출) -->
+      <!-- 2. 다빈도 상위 번호 풀 (15 · 20 · 25 · 30수 압축 추출 / 기본 30개) -->
       <section class="card freq-pool-card">
         <div class="title-row">
           <h3 style="color:var(--primary-accent);">📊 다빈도 상위 번호 풀 (15~30수)</h3>
-          <span style="font-size:0.73rem; color:var(--success-accent); font-weight:700;" id="freq-pool-scope-badge">직전 100회 기준</span>
+          <div style="display:flex; align-items:center; gap:6px;">
+            <button type="button" class="btn-prev-hit-popup" onclick="openPrevHitModal()">🔍 전 회차 적중</button>
+            <span style="font-size:0.73rem; color:var(--success-accent); font-weight:700;" id="freq-pool-scope-badge">직전 100회 기준</span>
+          </div>
         </div>
 
         <div class="freq-controls-row">
@@ -699,8 +947,8 @@
         <div class="freq-size-tabs">
           <button type="button" class="btn-pool-size" data-size="15" onclick="setFreqPoolSize(15, this)">15개</button>
           <button type="button" class="btn-pool-size" data-size="20" onclick="setFreqPoolSize(20, this)">20개</button>
-          <button type="button" class="btn-pool-size active" data-size="25" onclick="setFreqPoolSize(25, this)">25개</button>
-          <button type="button" class="btn-pool-size" data-size="30" onclick="setFreqPoolSize(30, this)">30개</button>
+          <button type="button" class="btn-pool-size" data-size="25" onclick="setFreqPoolSize(25, this)">25개</button>
+          <button type="button" class="btn-pool-size active" data-size="30" onclick="setFreqPoolSize(30, this)">30개</button>
         </div>
 
         <div class="freq-meta-banner">
@@ -716,7 +964,7 @@
         <div class="freq-pool-grid" id="freq-pool-balls-grid"></div>
 
         <div class="freq-action-row">
-          <button type="button" class="btn-apply-pool" onclick="applyFreqPoolToPad(false)">패드에 <span id="lbl-apply-k">25</span>개 적용</button>
+          <button type="button" class="btn-apply-pool" onclick="applyFreqPoolToPad(false)">패드에 <span id="lbl-apply-k">30</span>개 적용</button>
           <button type="button" class="btn-instant-pool" onclick="applyFreqPoolToPad(true)">⚡ 바로 조합 추출</button>
         </div>
       </section>
@@ -725,7 +973,10 @@
       <section class="card">
         <div class="title-row">
           <h3>2대 번호 추천 엔진</h3>
-          <button class="btn-sm" style="background:var(--card-inner); border:1px solid var(--secondary-accent); color:var(--secondary-accent); font-weight:700;" onclick="applyCurrentEngineCandidates()">적용</button>
+          <div style="display:flex; align-items:center; gap:6px;">
+            <button type="button" class="btn-prev-hit-popup" onclick="openPrevHitModal()">🔍 전 회차 적중</button>
+            <button class="btn-sm" style="background:var(--card-inner); border:1px solid var(--secondary-accent); color:var(--secondary-accent); font-weight:700;" onclick="applyCurrentEngineCandidates()">적용</button>
+          </div>
         </div>
 
         <div class="engine-toggle-group">
@@ -757,9 +1008,9 @@
             <div class="dragon-chip-title">통계 스코어링</div>
             <div class="dragon-chip-val">12개 후보 풀</div>
           </div>
-          <div class="dragon-chip chip-c-spot">
+          <div class="dragon-chip chip-c-freq">
             <div class="dragon-chip-title">다빈도 상위</div>
-            <div class="dragon-chip-val" id="dragon-freq-chip-val">25개 후보 풀</div>
+            <div class="dragon-chip-val" id="dragon-freq-chip-val">30개 후보 풀</div>
           </div>
         </div>
 
@@ -931,7 +1182,7 @@
       engineCandidates: { AI: [], SCORE: [] },
       commonCandidates: [],
       historyDB: FALLBACK_HISTORY,
-      freqPoolSize: 25,
+      freqPoolSize: 30,
       freqPoolList: [],
       targetRound: 1246,
       prevRound: 1245,
@@ -949,20 +1200,214 @@
     };
 
     function openNoticeModal() {
+      history.pushState({ modal: 'notice' }, '');
       const modal = document.getElementById('legal-notice-modal');
       if (modal) modal.classList.add('open');
     }
 
-    function closeNoticeModal() {
+    function closeNoticeModal(event) {
+      if (event && event.target !== event.currentTarget) return;
       const modal = document.getElementById('legal-notice-modal');
-      if (modal) modal.classList.remove('open');
+      if (modal && modal.classList.contains('open')) {
+        modal.classList.remove('open');
+        if (history.state && history.state.modal === 'notice') {
+          history.back();
+        }
+      }
+    }
+
+    /* 전 회차 적중 검증 팝업 열기 / 렌더링 / 닫기 */
+    function openPrevHitModal() {
+      renderPrevHitReport();
+      history.pushState({ modal: 'prevHit' }, '');
+      const modal = document.getElementById('prev-hit-modal');
+      if (modal) modal.classList.add('open');
+    }
+
+    function closePrevHitModal(event) {
+      if (event && event.target !== event.currentTarget) return;
+      const modal = document.getElementById('prev-hit-modal');
+      if (modal && modal.classList.contains('open')) {
+        modal.classList.remove('open');
+        if (history.state && history.state.modal === 'prevHit') {
+          history.back();
+        }
+      }
+    }
+
+    function renderPrevHitReport() {
+      if (!STATE.historyDB || STATE.historyDB.length < 2) {
+        alert('전 회차 적중 검증을 위한 과거 회차 데이터가 부족합니다.');
+        return;
+      }
+
+      // 직전 회차 (검증 대상 회차) 및 그 이전 사전 학습 데이터
+      const targetDraw = STATE.historyDB[0];
+      const priorHistory = STATE.historyDB.slice(1);
+      const verifyRound = Number(targetDraw.round || 0);
+      const winNums = normalizeNumbers(targetDraw.numbers);
+      const winSet = new Set(winNums);
+      const bonusNum = Number(targetDraw.bonus || 0);
+
+      // 상단 직전 회차 실제 당첨번호 렌더
+      const titleEl = document.getElementById('hit-modal-title');
+      if (titleEl) titleEl.innerText = `🔍 제 ${verifyRound}회 전 회차 적중 검증`;
+
+      const roundLabel = document.getElementById('hit-target-round-label');
+      if (roundLabel) roundLabel.innerText = `제 ${verifyRound}회 실제 당첨번호`;
+
+      const targetBallsRow = document.getElementById('hit-target-balls-row');
+      if (targetBallsRow) {
+        targetBallsRow.innerHTML = '';
+        winNums.forEach(n => {
+          const b = createBall(n);
+          b.classList.add('ball-sm');
+          targetBallsRow.appendChild(b);
+        });
+        const plus = document.createElement('span');
+        plus.style.cssText = 'color:#94a3b8; font-weight:800; margin:0 2px;';
+        plus.innerText = '+';
+        targetBallsRow.appendChild(plus);
+
+        const bonusBall = createBall(bonusNum);
+        bonusBall.classList.add('ball-sm', 'ball-bonus-glow');
+        targetBallsRow.appendChild(bonusBall);
+      }
+
+      // 1. 2대 번호 추천 엔진(AI 딥러닝 / 통계 스코어링)의 전 회차 기준 12수 재산출
+      const prevAiCandidates = derive12CandidatesByIntegratedAI(verifyRound);
+      const prevScoreCandidates = derive12CandidatesByStats(priorHistory, verifyRound).candidates;
+
+      renderEngineHitRow(prevAiCandidates, winSet, bonusNum, 'hit-ai-badge', 'hit-ai-balls');
+      renderEngineHitRow(prevScoreCandidates, winSet, bonusNum, 'hit-score-badge', 'hit-score-balls');
+
+      // 2. 다빈도 상위 번호 풀 (15, 20, 25, 30수) 각각 포함 여부 검증
+      const winEl = document.getElementById('sel-freq-window');
+      const bonusEl = document.getElementById('sel-freq-bonus');
+      const winVal = winEl ? winEl.value : '100';
+      const includeBonus = bonusEl ? (bonusEl.value === 'true') : false;
+
+      const criteriaLabel = document.getElementById('hit-pool-criteria-label');
+      if (criteriaLabel) {
+        const wText = winVal === 'all' ? '전체 누적' : `직전 ${winVal}회`;
+        const bText = includeBonus ? '보너스 포함' : '본번호만';
+        criteriaLabel.innerText = `${wText} · ${bText}`;
+      }
+
+      const trainSlice = (winVal === 'all')
+        ? priorHistory
+        : priorHistory.slice(0, Number(winVal));
+
+      const rankedBeforeTarget = getRankedFrequencyPool(trainSlice, includeBonus);
+
+      const poolListEl = document.getElementById('hit-pool-comparison-list');
+      if (!poolListEl) return;
+      poolListEl.innerHTML = '';
+
+      [15, 20, 25, 30].forEach(k => {
+        const subPool = rankedBeforeTarget.slice(0, k).map(x => x.num);
+        const subSet = new Set(subPool);
+
+        const matchedMain = winNums.filter(n => subSet.has(n));
+        const hasBonus = subSet.has(bonusNum);
+
+        const row = document.createElement('div');
+        row.className = `hit-pool-row ${STATE.freqPoolSize === k ? 'active-k' : ''}`;
+
+        const left = document.createElement('div');
+        left.className = 'hit-pool-left';
+
+        const kLabel = document.createElement('div');
+        kLabel.className = 'hit-pool-k-label';
+        kLabel.innerHTML = `다빈도 상위 <span style="color:var(--primary-accent);">${k}개</span> 풀 ${STATE.freqPoolSize === k ? '<span style="font-size:0.68rem; color:#fbbf24;">(현재 선택)</span>' : ''}`;
+
+        const matchedBallsDiv = document.createElement('div');
+        matchedBallsDiv.className = 'hit-pool-matched-nums';
+
+        if (matchedMain.length === 0 && !hasBonus) {
+          matchedBallsDiv.innerHTML = '<span style="font-size:0.72rem; color:#64748b;">포함 번호 없음</span>';
+        } else {
+          matchedMain.forEach(n => {
+            const b = createBall(n);
+            b.classList.add('ball-sm', 'ball-hit-glow');
+            matchedBallsDiv.appendChild(b);
+          });
+          if (hasBonus) {
+            const bTag = document.createElement('span');
+            bTag.style.cssText = 'font-size:0.68rem; color:#fbbf24; margin-left:3px; font-weight:700;';
+            bTag.innerText = `+보너스(${bonusNum})`;
+            matchedBallsDiv.appendChild(bTag);
+          }
+        }
+
+        left.appendChild(kLabel);
+        left.appendChild(matchedBallsDiv);
+
+        const right = document.createElement('div');
+        right.className = 'hit-pool-right';
+
+        const badge = document.createElement('span');
+        badge.className = matchedMain.length > 0 ? 'hit-badge-score' : 'hit-badge-zero';
+        badge.innerText = `본번호 ${matchedMain.length}/6개${hasBonus ? ' + 보너스' : ''}`;
+
+        const selectBtn = document.createElement('button');
+        selectBtn.type = 'button';
+        selectBtn.className = 'btn-sm';
+        selectBtn.style.cssText = 'background:var(--card-bg); border:1px solid var(--border-color); color:#cbd5e1; font-size:0.68rem; padding:3px 7px;';
+        selectBtn.innerText = `${k}개 풀 선택`;
+        selectBtn.onclick = () => {
+          setFreqPoolSize(k);
+          closePrevHitModal();
+        };
+
+        right.appendChild(badge);
+        right.appendChild(selectBtn);
+
+        row.appendChild(left);
+        row.appendChild(right);
+        poolListEl.appendChild(row);
+      });
+    }
+
+    function renderEngineHitRow(candidates, winSet, bonusNum, badgeId, ballsContainerId) {
+      const badgeEl = document.getElementById(badgeId);
+      const boxEl = document.getElementById(ballsContainerId);
+      if (!badgeEl || !boxEl) return;
+
+      boxEl.innerHTML = '';
+      let mainHitCount = 0;
+      let bonusHit = false;
+
+      candidates.forEach(num => {
+        const b = createBall(num);
+        b.classList.add('ball-sm');
+
+        if (winSet.has(num)) {
+          mainHitCount++;
+          b.classList.add('ball-hit-glow');
+        } else if (num === bonusNum) {
+          bonusHit = true;
+          b.classList.add('ball-bonus-glow');
+        } else {
+          b.classList.add('ball-dimmed');
+        }
+        boxEl.appendChild(b);
+      });
+
+      badgeEl.className = (mainHitCount > 0 || bonusHit) ? 'hit-badge-score' : 'hit-badge-zero';
+      badgeEl.innerText = `본번호 ${mainHitCount}개 적중${bonusHit ? ' + 보너스' : ''}`;
     }
 
     window.addEventListener('popstate', () => {
       const qrModal = document.getElementById('qr-modal');
       const omrModal = document.getElementById('omr-modal');
       const noticeModal = document.getElementById('legal-notice-modal');
+      const prevHitModal = document.getElementById('prev-hit-modal');
 
+      if (prevHitModal && prevHitModal.classList.contains('open')) {
+        prevHitModal.classList.remove('open');
+        return;
+      }
       if (noticeModal && noticeModal.classList.contains('open')) {
         noticeModal.classList.remove('open');
         return;
@@ -2006,7 +2451,7 @@
 
       const freqTopPool = (STATE.freqPoolList && STATE.freqPoolList.length > 0)
         ? STATE.freqPoolList.map(i => i.num)
-        : [1, 2, 3, 7, 8, 9, 13, 15, 16, 18, 20, 23, 24, 25, 27, 28, 29, 31, 32, 35, 36, 37, 38, 39, 42];
+        : [1, 2, 3, 4, 7, 8, 9, 11, 13, 15, 16, 18, 20, 21, 23, 24, 25, 27, 28, 29, 31, 32, 34, 35, 36, 37, 38, 39, 42, 43];
 
       const selected = new Set();
       const shuffle = arr => [...arr].sort(() => 0.5 - Math.random());
