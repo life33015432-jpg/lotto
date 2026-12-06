@@ -4,7 +4,7 @@ const path = require('path');
 
 const HISTORY_PATH = path.join(__dirname, '../data/lotto-history.json');
 
-async function fetchWithTimeout(url, timeoutMs = 9000, options = {}) {
+async function fetchWithTimeout(url, timeoutMs = 8000, options = {}) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
@@ -12,41 +12,6 @@ async function fetchWithTimeout(url, timeoutMs = 9000, options = {}) {
   } finally {
     clearTimeout(timer);
   }
-}
-
-// 0번 채널: 동행복권 공식 JSON API
-async function getNumbersFromOfficialApi(round) {
-  const url = `https://www.dhlottery.co.kr/common.do?method=getLottoNumber&drwNo=${round}`;
-  try {
-    const res = await fetchWithTimeout(url, 8000, {
-      headers: {
-        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
-        'Referer': 'https://www.dhlottery.co.kr/',
-        'Accept': 'application/json, text/javascript, */*; q=0.01'
-      }
-    });
-    if (!res.ok) return null;
-    const data = await res.json();
-    if (!data || data.returnValue !== 'success') return null;
-
-    const rawNums = [
-      data.drwtNo1, data.drwtNo2, data.drwtNo3,
-      data.drwtNo4, data.drwtNo5, data.drwtNo6
-    ].map(Number).filter(n => n >= 1 && n <= 45);
-    const bonus = Number(data.bnusNo);
-
-    if (rawNums.length === 6 && bonus >= 1 && bonus <= 45) {
-      return {
-        source: '동행복권API',
-        round: Number(round),
-        numbers: rawNums.sort((a, b) => a - b),
-        bonus
-      };
-    }
-  } catch (e) {
-    console.log(`  [동행복권API 수집 에러]: ${e.message}`);
-  }
-  return null;
 }
 
 // 1번 검증 채널: 네이버 모바일 검색 스크래핑
@@ -120,51 +85,16 @@ async function getNumbersFromDaum(round) {
   return null;
 }
 
-// 3번 검증 채널: 동행복권 모바일 공식 결과 페이지
-async function getNumbersFromOfficialMobile(round) {
-  const url = `https://m.dhlottery.co.kr/gameResult.do?method=byWin&drwNo=${round}`;
-  try {
-    const res = await fetchWithTimeout(url, 8000, {
-      headers: {
-        'User-Agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_4 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Mobile/15E148 Safari/604.1',
-        'Referer': 'https://m.dhlottery.co.kr/'
-      }
-    });
-    if (!res.ok) return null;
-    const html = await res.text();
-
-    const ballRegex = /<span class="ball_645[^"]*">(\d{1,2})<\/span>/g;
-    const nums = [];
-    let match;
-    while ((match = ballRegex.exec(html)) !== null) {
-      const val = Number(match[1]);
-      if (val >= 1 && val <= 45) nums.push(val);
-    }
-
-    if (nums.length >= 7) {
-      const numbers = nums.slice(0, 6).sort((a, b) => a - b);
-      const bonus = nums[6];
-      return { source: '동행복권모바일', round: Number(round), numbers, bonus };
-    }
-    console.log(`  [동행복권모바일 파싱 미달]: html=${html.length}B, 추출=${nums.length}개`);
-  } catch (e) {
-    console.log(`  [동행복권모바일 수집 에러]: ${e.message}`);
-  }
-  return null;
-}
-
-// 상호 검증 실행 함수 (최소 2개 이상 채널의 7개 번호 일치 검사)
+// 상호 검증 실행 함수 (네이버 & 다음 2개 채널의 7개 번호 100% 일치 검사)
 async function verifyAndFetchDraw(round) {
-  console.log(`\n[상호 검증 시작] 제 ${round}회 다중 채널 동시 조회 중...`);
+  console.log(`\n[상호 검증 시작] 제 ${round}회 네이버/다음 동시 조회 중...`);
 
-  const [resApi, resNaver, resDaum, resOfficial] = await Promise.all([
-    getNumbersFromOfficialApi(round),
+  const [resNaver, resDaum] = await Promise.all([
     getNumbersFromNaver(round),
-    getNumbersFromDaum(round),
-    getNumbersFromOfficialMobile(round)
+    getNumbersFromDaum(round)
   ]);
 
-  const candidates = [resApi, resNaver, resDaum, resOfficial].filter(Boolean);
+  const candidates = [resNaver, resDaum].filter(Boolean);
   console.log(`  -> 유효 응답 소스 수: ${candidates.length}개`);
 
   candidates.forEach(c => {
@@ -176,23 +106,17 @@ async function verifyAndFetchDraw(round) {
     return null;
   }
 
-  for (let i = 0; i < candidates.length; i++) {
-    for (let j = i + 1; j < candidates.length; j++) {
-      const a = candidates[i];
-      const b = candidates[j];
+  const [a, b] = candidates;
+  const numbersMatch = a.numbers.join(',') === b.numbers.join(',');
+  const bonusMatch = a.bonus === b.bonus;
 
-      const numbersMatch = a.numbers.join(',') === b.numbers.join(',');
-      const bonusMatch = a.bonus === b.bonus;
-
-      if (numbersMatch && bonusMatch) {
-        console.log(`  [상호 검증 통과!] ${a.source} 채널과 ${b.source} 채널 데이터가 100% 일치합니다.`);
-        return {
-          round: Number(round),
-          numbers: a.numbers,
-          bonus: a.bonus
-        };
-      }
-    }
+  if (numbersMatch && bonusMatch) {
+    console.log(`  [상호 검증 통과!] ${a.source} 채널과 ${b.source} 채널 데이터가 100% 일치합니다.`);
+    return {
+      round: Number(round),
+      numbers: a.numbers,
+      bonus: a.bonus
+    };
   }
 
   console.log(`  [검증 실패] 채널 간 당첨 번호 불일치 발생 (아직 미추첨이거나 포털 간 데이터 미동기화)`);
@@ -201,7 +125,7 @@ async function verifyAndFetchDraw(round) {
 
 async function run() {
   console.log('==================================================');
-  console.log('[작업 시작] 로또 당첨번호 다중 채널 상호 검증 파이프라인');
+  console.log('[작업 시작] 로또 당첨번호 포털 상호 검증 파이프라인');
   console.log('==================================================');
 
   let history = [];
