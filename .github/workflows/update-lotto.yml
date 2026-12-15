@@ -1,27 +1,28 @@
 name: Auto Lotto Update
 on:
   schedule:
-    # 0차: 6시간 전 낮 시간대 큐 지연 비교용 (KST 14:43 / UTC 05:43)
-    - cron: '43 5 * * 6'
-    # 1차: 추첨 직전 미리 큐 진입 (KST 20:17, 20:33 / UTC 11:17, 11:33)
-    - cron: '17,33 11 * * 6'
-    # 2차: 정각 회피 본 수집 (KST 21:07, 21:23, 21:47 / UTC 12:07, 12:23, 12:47)
-    - cron: '7,23,47 12 * * 6'
-    # 3차: 최종 백업 (KST 22:19 / UTC 13:19)
+    # 본 수집: 추첨(토 20:35 KST) 직전인 20:17 KST에 시작해,
+    # 당첨번호가 나올 때까지 최대 70분간 1분 간격으로 직접 기다린다.
+    # GitHub 스케줄 시작이 지연돼도, 일단 시작하면 발표 즉시 수집된다.
+    - cron: '17 11 * * 6'
+    # 백업: 본 수집이 실패했을 때만 의미 있는 단발 재시도 (KST 21:47, 22:19)
+    - cron: '47 12 * * 6'
     - cron: '19 13 * * 6'
   workflow_dispatch:
-  
+
 permissions:
   contents: write
 
-# 중복 실행 방지 (이전 작업이 지연 중일 때 새 작업 큐 대기)
+# 오래된 실행이 큐에 쌓여 뒤 실행을 밀어내지 않도록, 새 실행이 오면
+# 이전 실행을 취소한다. 수집은 멱등이라 취소돼도 다음 실행이 다시 한다.
 concurrency:
   group: lotto-update-group
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   update:
     runs-on: ubuntu-24.04
+    timeout-minutes: 90
     steps:
       - name: 저장소 체크아웃
         uses: actions/checkout@v4
@@ -34,17 +35,15 @@ jobs:
           node-version: 22
 
       - name: 최신 당첨 번호 스크래핑 및 JSON 갱신
+        env:
+          # 본 수집 스케줄에서만 발표 대기(70분), 백업/수동 실행은 단발 수집
+          WAIT_FOR_DRAW_MINUTES: ${{ github.event.schedule == '17 11 * * 6' && '70' || '0' }}
         run: node scripts/update-lotto.js
 
       - name: Git Commit & Push (Cloudflare Pages 자동 배포)
         run: |
           git config --global user.name 'Aipluslotto-Bot'
           git config --global user.email 'bot@aipluslotto.com'
-
-          # 원격 main 최신 커밋과 먼저 동기화한 뒤 최신 JSON 기준으로 재갱신
-          git fetch origin main
-          git reset --hard origin/main
-          node scripts/update-lotto.js
 
           git add data/lotto-history.json
 
@@ -53,6 +52,7 @@ jobs:
             echo "갱신할 새 회차 데이터가 없습니다. (이미 최신이거나 미발표)"
           else
             git commit -m "Auto update lotto-history.json"
-            git push origin main
+            # 대기 중 원격이 바뀌었으면 rebase 후 한 번 더 시도
+            git push origin main || (git pull --rebase origin main && git push origin main)
             echo "새 회차 데이터 업데이트 및 Push 완료"
           fi
