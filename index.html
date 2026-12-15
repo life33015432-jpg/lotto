@@ -855,7 +855,7 @@
       <div class="hit-section-box">
         <div class="hit-section-title">
           <span>🤖 3대 번호 추천 엔진 전 회차 적중</span>
-          <span style="font-size:0.7rem; color:#94a3b8; font-weight:500;">AI·통계 12수 / 찰떡이 10수 기준</span>
+          <span style="font-size:0.7rem; color:#94a3b8; font-weight:500;">각 12개 후보수 기준</span>
         </div>
 
         <div class="hit-engine-row">
@@ -876,7 +876,7 @@
 
         <div class="hit-engine-row">
           <div class="hit-engine-head">
-            <span style="font-weight:700; color:#fbbf24;">🍡 찰떡이 추천 (10수)</span>
+            <span style="font-weight:700; color:#fbbf24;">🍡 찰떡이 추천 (12수)</span>
             <span id="hit-chaltteok-badge" class="hit-badge-score">0개 적중</span>
           </div>
           <div class="hit-mini-balls" id="hit-chaltteok-balls"></div>
@@ -991,7 +991,7 @@
         <div class="engine-toggle-group">
           <button class="engine-tab-btn active engine-ai" id="tab-engine-ai" onclick="switchEngine('AI')">🤖 AI 딥러닝 통합 엔진</button>
           <button class="engine-tab-btn engine-score" id="tab-engine-score" onclick="switchEngine('SCORE')">🎯 통계 스코어링</button>
-          <button class="engine-tab-btn engine-chaltteok" id="tab-engine-chaltteok" onclick="switchEngine('CHALTTEOK')">🍡 찰떡이 추천 10수</button>
+          <button class="engine-tab-btn engine-chaltteok" id="tab-engine-chaltteok" onclick="switchEngine('CHALTTEOK')">🍡 찰떡이 추천 12수</button>
         </div>
 
         <div class="ai-ball-grid" id="engine-candidates-grid"></div>
@@ -1285,7 +1285,7 @@
 
       const prevAiCandidates = derive12CandidatesByIntegratedAI(verifyRound);
       const prevScoreCandidates = derive12CandidatesByStats(priorHistory, verifyRound).candidates;
-      const prevChaltteokCandidates = derive10CandidatesByChaltteok(priorHistory, verifyRound);
+      const prevChaltteokCandidates = derive12CandidatesByChaltteok(priorHistory, verifyRound);
 
       renderEngineHitRow(prevAiCandidates, winSet, bonusNum, 'hit-ai-badge', 'hit-ai-balls');
       renderEngineHitRow(prevScoreCandidates, winSet, bonusNum, 'hit-score-badge', 'hit-score-balls');
@@ -1902,14 +1902,14 @@
       return sortedNums.slice(0, 12).sort((a, b) => a - b);
     }
 
-    // 찰떡이 단독 추천 10수.
+    // 찰떡이 단독 추천 12수.
     // 통계 스코어(빈도·간격·추세·동반 출현)에 구간 균형을 적용하고,
     // 생일 번호(1~31) 쏠림과 연속수 패턴처럼 많은 사람이 고르는 조합을
     // 피해 32~45 구간을 일부 포함한다. 당첨 확률 자체는 모든 조합이
     // 같으므로, 이건 확률을 높이는 게 아니라 당첨 시 나눠 갖는 인원을
     // 줄이기 위한 선택이다. 회차와 역대 데이터로 결정되므로 매주 새
-    // 회차 데이터가 들어오면 자동으로 새 10수가 계산된다.
-    function derive10CandidatesByChaltteok(historyList, targetRound) {
+    // 회차 데이터가 들어오면 자동으로 새 12수가 계산된다.
+    function derive12CandidatesByChaltteok(historyList, targetRound) {
       const { stats } = buildNumberStats(historyList);
       const pair = buildPairMatrix(historyList);
       const pool = [];
@@ -1930,7 +1930,7 @@
       pool.sort((a, b) => b.score - a.score);
 
       // 상위 18수 안에서 회차 시드로 순서를 섞어, 통계 상위권을 유지하면서도
-      // 매주 추천 조합이 바뀌게 한다. 같은 회차에서는 누구에게나 같은 10수다.
+      // 매주 추천 조합이 바뀌게 한다. 같은 회차에서는 누구에게나 같은 12수다.
       let seed = (targetRound * 2654435761) >>> 0;
       const rand = () => {
         seed = (seed + 0x6D2B79F5) >>> 0;
@@ -1950,7 +1950,7 @@
       const selected = [];
       const sectionCounts = Array(5).fill(0);
       const tryAdd = (n) => {
-        if (selected.includes(n) || selected.length >= 10) return false;
+        if (selected.includes(n) || selected.length >= 12) return false;
         // 연속수 3개 이상 몰리는 패턴 회피
         if (selected.includes(n - 1) && selected.includes(n - 2)) return false;
         if (selected.includes(n + 1) && selected.includes(n + 2)) return false;
@@ -1961,16 +1961,16 @@
 
       // 1차: 구간당 최대 3개로 균형 있게
       for (const item of orderedPool) {
-        if (selected.length >= 10) break;
+        if (selected.length >= 12) break;
         if (sectionCounts[getSectionIndex(item.n)] >= 3) continue;
         tryAdd(item.n);
       }
-      // 2차: 32~45 구간 최소 3개 확보 (생일 번호 쏠림 회피)
-      if (selected.filter(n => n > 31).length < 3) {
+      // 2차: 32~45 구간 최소 4개 확보 (생일 번호 쏠림 회피)
+      if (selected.filter(n => n > 31).length < 4) {
         for (const item of orderedPool) {
-          if (selected.filter(n => n > 31).length >= 3) break;
+          if (selected.filter(n => n > 31).length >= 4) break;
           if (item.n <= 31 || selected.includes(item.n)) continue;
-          if (selected.length < 10) {
+          if (selected.length < 12) {
             tryAdd(item.n);
           } else {
             const dropIdx = selected.findIndex(n => n <= 31);
@@ -1984,11 +1984,11 @@
       }
       // 3차: 부족분 채우기
       for (const item of orderedPool) {
-        if (selected.length >= 10) break;
+        if (selected.length >= 12) break;
         tryAdd(item.n);
       }
       for (const item of orderedPool) {
-        if (selected.length >= 10) break;
+        if (selected.length >= 12) break;
         if (!selected.includes(item.n)) selected.push(item.n);
       }
 
@@ -1999,7 +1999,7 @@
       STATE.engineCandidates.AI = derive12CandidatesByIntegratedAI(STATE.targetRound);
       const scoreResult = derive12CandidatesByStats(STATE.historyDB, STATE.targetRound);
       STATE.engineCandidates.SCORE = scoreResult.candidates;
-      STATE.engineCandidates.CHALTTEOK = derive10CandidatesByChaltteok(STATE.historyDB, STATE.targetRound);
+      STATE.engineCandidates.CHALTTEOK = derive12CandidatesByChaltteok(STATE.historyDB, STATE.targetRound);
       STATE.commonCandidates = STATE.engineCandidates.AI.filter(n => STATE.engineCandidates.SCORE.includes(n));
       renderEngineCandidates();
     }
@@ -2026,7 +2026,7 @@
       const descEl = document.getElementById('engine-desc');
       if (descEl) {
         descEl.innerText = mode === 'CHALTTEOK'
-          ? `🍡 찰떡이 단독 추천 · 제${STATE.targetRound}회용 10수. 매주 새 회차 데이터가 들어오면 자동 갱신됩니다. 통계 균형 + 생일 번호 쏠림 회피 조합이라, 당첨 확률은 같아도 나눠 갖는 인원을 줄이는 쪽을 노립니다.`
+          ? `🍡 찰떡이 단독 추천 · 제${STATE.targetRound}회용 12수. 매주 새 회차 데이터가 들어오면 자동 갱신됩니다. 통계 균형 + 생일 번호 쏠림 회피 조합이라, 당첨 확률은 같아도 나눠 갖는 인원을 줄이는 쪽을 노립니다.`
           : '';
       }
 
