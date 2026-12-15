@@ -123,7 +123,7 @@ async function verifyAndFetchDraw(round) {
   return null;
 }
 
-async function run() {
+async function collectOnce() {
   console.log('==================================================');
   console.log('[작업 시작] 로또 당첨번호 포털 상호 검증 파이프라인');
   console.log('==================================================');
@@ -185,6 +185,24 @@ async function run() {
     console.log(`[완료] 추가 변경 데이터가 없습니다.`);
   }
   console.log('==================================================');
+  return hasNewData;
+}
+
+// GitHub Actions 스케줄은 시작이 지연될 수 있으므로, 여러 번 예약해 큐에
+// 쌓는 대신 한 번 실행된 작업이 당첨번호가 나올 때까지 직접 기다린다.
+// WAIT_FOR_DRAW_MINUTES가 없으면 기존처럼 1회만 수집한다.
+async function run() {
+  const waitMinutes = Number(process.env.WAIT_FOR_DRAW_MINUTES || 0);
+  const deadline = Date.now() + waitMinutes * 60 * 1000;
+
+  while (true) {
+    const updated = await collectOnce();
+    if (updated || Date.now() >= deadline) break;
+
+    const remainingSec = Math.round((deadline - Date.now()) / 1000);
+    console.log(`[대기] 아직 당첨번호가 없습니다. 60초 후 재시도합니다. (남은 대기 ${remainingSec}초)`);
+    await new Promise(r => setTimeout(r, Math.min(60 * 1000, deadline - Date.now())));
+  }
 }
 
 run();
