@@ -860,7 +860,7 @@
 
         <div class="hit-engine-row">
           <div class="hit-engine-head">
-            <span style="font-weight:700; color:#60a5fa;">AI 딥러닝 통합 엔진 (12수)</span>
+            <span style="font-weight:700; color:#60a5fa;">회차 시드 엔진 (12수)</span>
             <span id="hit-ai-badge" class="hit-badge-score">0개 적중</span>
           </div>
           <div class="hit-mini-balls" id="hit-ai-balls"></div>
@@ -985,16 +985,22 @@
       <section class="card">
         <div class="title-row">
           <h3>3대 번호 추천 엔진</h3>
+        <div style="font-size:0.72rem;color:var(--text-sub);line-height:1.5;margin-bottom:8px;">당첨 확률은 모든 조합이 같습니다. 이 엔진들은 확률을 높이는 게 아니라, 나눠 갖는 인원과 커버리지를 설계합니다. 번호는 방문자마다 조금씩 다르게 뽑혀 이용자끼리 겹치지 않습니다.</div>
           <button class="btn-sm" style="background:var(--card-inner); border:1px solid var(--secondary-accent); color:var(--secondary-accent); font-weight:700;" onclick="applyCurrentEngineCandidates()">적용</button>
         </div>
 
         <div class="engine-toggle-group">
-          <button class="engine-tab-btn active engine-ai" id="tab-engine-ai" onclick="switchEngine('AI')">🤖 AI 딥러닝 통합 엔진</button>
+          <button class="engine-tab-btn active engine-ai" id="tab-engine-ai" onclick="switchEngine('AI')">🤖 회차 시드 엔진</button>
           <button class="engine-tab-btn engine-score" id="tab-engine-score" onclick="switchEngine('SCORE')">🎯 통계 스코어링</button>
           <button class="engine-tab-btn engine-chaltteok" id="tab-engine-chaltteok" onclick="switchEngine('CHALTTEOK')">🍡 찰떡이 추천 12수</button>
+          <button class="engine-tab-btn" id="tab-engine-perf" onclick="switchEngine('PERF')">📈 누적 성과</button>
         </div>
 
         <div class="ai-ball-grid" id="engine-candidates-grid"></div>
+        <div id="engine-perf-panel" style="display:none;font-size:0.75rem;color:var(--text-sub);line-height:1.6;">
+          <div id="engine-perf-body">계산 중...</div>
+          <div style="margin-top:6px;">최근 300회 walk-forward(각 회차 직전 데이터만 사용) 기준, 12수 중 본번호 적중 수입니다. 무작위 기대값은 평균 1.60개, 3개 이상 18.3%, 4개 이상 3.5%입니다. 개인화 시드는 제외한 기준 엔진으로 계산하며, 잘 맞은 구간만 골라 보여주지 않습니다.</div>
+        </div>
         <div id="engine-desc" style="font-size:0.72rem; color:var(--text-sub); line-height:1.5; margin-bottom:6px;"></div>
 
         <div style="margin-top:6px; display:flex; align-items:center; gap:6px;">
@@ -1012,7 +1018,7 @@
         
         <div class="dragon-pool-chips">
           <div class="dragon-chip chip-c-ai">
-            <div class="dragon-chip-title">AI 딥러닝</div>
+            <div class="dragon-chip-title">회차 시드</div>
             <div class="dragon-chip-val">12개 후보 풀</div>
           </div>
           <div class="dragon-chip chip-c-stat">
@@ -1851,7 +1857,7 @@
           partnerScore = normalizeArr(pairValues)[0] || 0;
         }
         const roundVariance = ((n * 13 + targetRound * 17) % 19);
-        const score = getNumberBaseScore(n, stats) + (partnerScore * 0.15) + (roundVariance * 0.3);
+        const score = getNumberBaseScore(n, stats) + (partnerScore * 0.15) + (roundVariance * 0.03);
         pool.push({ n, score, stats: stats[n] });
       }
 
@@ -1880,12 +1886,12 @@
       return { candidates: selected.sort((a, b) => a - b), stats, pair };
     }
 
-    function derive12CandidatesByIntegratedAI(roundNumber) {
+    function derive12CandidatesByIntegratedAI(roundNumber, visitorSeed = 0) {
       const weights = Array(46).fill(0);
       const seeds = [
-        roundNumber * 9301 + 101 * 49297,
-        roundNumber * 7919 + 202 * 31337,
-        roundNumber * 6571 + 303 * 17929
+        roundNumber * 9301 + 101 * 49297 + visitorSeed,
+        roundNumber * 7919 + 202 * 31337 + (visitorSeed >>> 3),
+        roundNumber * 6571 + 303 * 17929 + (visitorSeed >>> 7)
       ];
 
       seeds.forEach((s, idx) => {
@@ -1910,7 +1916,7 @@
     // 같으므로, 이건 확률을 높이는 게 아니라 당첨 시 나눠 갖는 인원을
     // 줄이기 위한 선택이다. 회차와 역대 데이터로 결정되므로 매주 새
     // 회차 데이터가 들어오면 자동으로 새 12수가 계산된다.
-    function derive12CandidatesByChaltteok(historyList, targetRound) {
+    function derive12CandidatesByChaltteok(historyList, targetRound, visitorSeed = 0) {
       const { stats } = buildNumberStats(historyList);
       const pair = buildPairMatrix(historyList);
       const pool = [];
@@ -1924,15 +1930,15 @@
         const roundVariance = ((n * 29 + targetRound * 41) % 23);
         const highNumberBonus = n > 31 ? 0.06 : 0;
         const score = getNumberBaseScore(n, stats) + (partnerScore * 0.15)
-          + (roundVariance * 0.25) + highNumberBonus;
+          + (roundVariance * 0.025) + highNumberBonus;
         pool.push({ n, score });
       }
 
       pool.sort((a, b) => b.score - a.score);
 
       // 상위 18수 안에서 회차 시드로 순서를 섞어, 통계 상위권을 유지하면서도
-      // 매주 추천 조합이 바뀌게 한다. 같은 회차에서는 누구에게나 같은 12수다.
-      let seed = (targetRound * 2654435761) >>> 0;
+      // 매주 추천 조합이 바뀌게 한다. 방문자 시드로 섞어 이용자마다 조금씩 다른 12수가 나온다(같은 방문자는 같은 회차에 같은 번호).
+      let seed = ((targetRound * 2654435761) ^ visitorSeed) >>> 0;
       const rand = () => {
         seed = (seed + 0x6D2B79F5) >>> 0;
         let t = seed;
@@ -1996,13 +2002,65 @@
       return selected.sort((a, b) => a - b);
     }
 
+    function getVisitorSeed() {
+      try {
+        let v = localStorage.getItem('lotto_visitor_seed');
+        if (!v) {
+          v = String(Math.floor(Math.random() * 4294967296));
+          localStorage.setItem('lotto_visitor_seed', v);
+        }
+        return Number(v) >>> 0;
+      } catch (e) { return 0; }
+    }
+    function seededRand(seedInit) {
+      let seed = seedInit >>> 0;
+      return () => {
+        seed = (seed + 0x6D2B79F5) >>> 0;
+        let t = seed;
+        t = Math.imul(t ^ (t >>> 15), t | 1);
+        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
     function generateWeeklyCandidates() {
-      STATE.engineCandidates.AI = derive12CandidatesByIntegratedAI(STATE.targetRound);
+      const vSeed = getVisitorSeed();
+      STATE.engineCandidates.AI = derive12CandidatesByIntegratedAI(STATE.targetRound, vSeed);
       const scoreResult = derive12CandidatesByStats(STATE.historyDB, STATE.targetRound);
       STATE.engineCandidates.SCORE = scoreResult.candidates;
-      STATE.engineCandidates.CHALTTEOK = derive12CandidatesByChaltteok(STATE.historyDB, STATE.targetRound);
+      STATE.engineCandidates.CHALTTEOK = derive12CandidatesByChaltteok(STATE.historyDB, STATE.targetRound, vSeed);
       STATE.commonCandidates = STATE.engineCandidates.AI.filter(n => STATE.engineCandidates.SCORE.includes(n));
       renderEngineCandidates();
+    }
+
+    let perfCache = null;
+    function renderEnginePerformance() {
+      const body = document.getElementById('engine-perf-body');
+      if (!body) return;
+      if (perfCache) { body.innerHTML = perfCache; return; }
+      setTimeout(() => {
+        const hist = STATE.historyDB || [];
+        const N = Math.min(300, Math.max(0, hist.length - 50));
+        const engines = [
+          ['회차 시드', (past, round) => derive12CandidatesByIntegratedAI(round)],
+          ['통계 스코어링', (past, round) => derive12CandidatesByStats(past, round).candidates],
+          ['찰떡이(기준)', (past, round) => derive12CandidatesByChaltteok(past, round)]
+        ];
+        const rows = engines.map(([name, fn]) => {
+          let total = 0, ge3 = 0, ge4 = 0;
+          for (let i = 0; i < N; i++) {
+            const draw = hist[i];
+            const past = hist.slice(i + 1);
+            const picks = fn(past, Number(draw.round));
+            const hit = (draw.numbers || []).filter(n => picks.includes(n)).length;
+            total += hit; if (hit >= 3) ge3++; if (hit >= 4) ge4++;
+          }
+          const avg = N ? total / N : 0;
+          return `<tr><td style="padding:4px 6px;">${name}</td><td style="padding:4px 6px;">${avg.toFixed(2)}개</td><td style="padding:4px 6px;">${(avg - 1.60 >= 0 ? '+' : '') + (avg - 1.60).toFixed(2)}</td><td style="padding:4px 6px;">${ge3}회 (${N ? (ge3 / N * 100).toFixed(1) : 0}%)</td><td style="padding:4px 6px;">${ge4}회 (${N ? (ge4 / N * 100).toFixed(1) : 0}%)</td></tr>`;
+        }).join('');
+        perfCache = `<table style="width:100%;border-collapse:collapse;"><thead><tr><th style="text-align:left;padding:4px 6px;">엔진 (최근 ${N}회)</th><th style="text-align:left;padding:4px 6px;">평균 적중</th><th style="text-align:left;padding:4px 6px;">기대값 대비</th><th style="text-align:left;padding:4px 6px;">3개+</th><th style="text-align:left;padding:4px 6px;">4개+</th></tr></thead><tbody>${rows}</tbody></table>`;
+        body.innerHTML = perfCache;
+      }, 30);
     }
 
     function switchEngine(engineKey) {
@@ -2010,15 +2068,21 @@
       const tabAi = document.getElementById('tab-engine-ai');
       const tabScore = document.getElementById('tab-engine-score');
       const tabChaltteok = document.getElementById('tab-engine-chaltteok');
+      const tabPerf = document.getElementById('tab-engine-perf');
       if (tabAi) tabAi.classList.toggle('active', engineKey === 'AI');
       if (tabScore) tabScore.classList.toggle('active', engineKey === 'SCORE');
       if (tabChaltteok) tabChaltteok.classList.toggle('active', engineKey === 'CHALTTEOK');
+      if (tabPerf) tabPerf.classList.toggle('active', engineKey === 'PERF');
       renderEngineCandidates();
     }
 
     function renderEngineCandidates() {
+      const perfPanel = document.getElementById('engine-perf-panel');
+      if (perfPanel) perfPanel.style.display = STATE.activeEngineTab === 'PERF' ? 'block' : 'none';
       const container = document.getElementById('engine-candidates-grid');
       if (!container) return;
+      container.style.display = STATE.activeEngineTab === 'PERF' ? 'none' : '';
+      if (STATE.activeEngineTab === 'PERF') { renderEnginePerformance(); return; }
       container.innerHTML = '';
 
       const mode = STATE.activeEngineTab;
@@ -2182,14 +2246,42 @@
       }
       pairScore = pairs ? Math.min(100, (pairScore / (pairs * Math.max(1, totalHistoryLen))) * 100 * 6) : 50;
 
+      // 인기 패턴 회피: 32 이상 2개 이상 우대, 연속 3개·등차·직전 회차 복제 감점
+      const highCount = nums.filter(n => n >= 32).length;
+      let patternScore = highCount >= 2 ? 100 : (highCount === 1 ? 60 : 20);
+      const sortedNums = [...nums].sort((a, b) => a - b);
+      for (let i = 0; i + 2 < 6; i++) {
+        if (sortedNums[i + 1] === sortedNums[i] + 1 && sortedNums[i + 2] === sortedNums[i] + 2) patternScore -= 40;
+      }
+      const diffs = sortedNums.slice(1).map((n, i) => n - sortedNums[i]);
+      if (diffs.every(d => d === diffs[0])) patternScore -= 60;
+      const prevNums = (STATE.historyDB && STATE.historyDB[0] && STATE.historyDB[0].numbers) || [];
+      const prevOverlap = nums.filter(n => prevNums.includes(n)).length;
+      if (prevOverlap >= 6) patternScore -= 80; else if (prevOverlap === 5) patternScore -= 30;
+
       return (
-        baseAvg * 0.40 +
-        sectionScore * 0.15 +
+        patternScore * 0.10 +
+        baseAvg * 0.36 +
+        sectionScore * 0.13 +
         oddScore * 0.10 +
         sumScore * 0.10 +
         consecutiveScore * 0.05 +
-        pairScore * 0.20
+        pairScore * 0.18
       );
+    }
+
+    function selectDiverseGames(scored, requested) {
+      const picked = [];
+      for (const maxOverlap of [3, 4, 5]) {
+        for (const item of scored) {
+          if (picked.length >= requested) break;
+          if (picked.includes(item.game)) continue;
+          const ok = picked.every(g => g.filter(n => item.game.includes(n)).length <= maxOverlap);
+          if (ok) picked.push(item.game);
+        }
+        if (picked.length >= requested) break;
+      }
+      return picked;
     }
 
     function runDualEngineExtraction() {
@@ -2199,6 +2291,7 @@
         return;
       }
 
+      const extractRand = seededRand((getVisitorSeed() ^ Math.imul(STATE.targetRound || 0, 2654435761) ^ fixedNums.reduce((a, n) => a * 31 + n, 7)) >>> 0);
       const rangeInput = document.getElementById('extract-range');
       const requested = rangeInput ? (parseInt(rangeInput.value, 10) || 10) : 10;
       const fixedSet = new Set(fixedNums);
@@ -2213,7 +2306,7 @@
           const seen = new Set();
           while (allPossibleCombos.length < requested * 4 && attempts < maxTries) {
             attempts++;
-            const shuffled = [...fixedNums].sort(() => Math.random() - 0.5);
+            const shuffled = [...fixedNums].sort(() => extractRand() - 0.5);
             const combo = shuffled.slice(0, 6).sort((a, b) => a - b);
             const key = combo.join(',');
             if (!seen.has(key)) {
@@ -2233,7 +2326,7 @@
           score: calculateComboScore(combo, stats, pair, STATE.historyDB.length)
         })).sort((a, b) => b.score - a.score);
 
-        const targetGames = scored.slice(0, requested).map(item => item.game);
+        const targetGames = selectDiverseGames(scored, requested);
         const isCapped = targetGames.length < requested;
         STATE.generatedGames = targetGames;
         renderExtractedResults(isCapped, targetGames.length);
@@ -2270,7 +2363,7 @@
 
         while (generatedList.length < requested * 3 && attempts < maxAttempts) {
           attempts++;
-          const shuffled = [...restPool].sort(() => Math.random() - 0.5);
+          const shuffled = [...restPool].sort(() => extractRand() - 0.5);
           const selectedRest = shuffled.slice(0, remainingCount);
           const combo = [...fixedNums, ...selectedRest].sort((a, b) => a - b);
           const key = combo.join(',');
@@ -2286,7 +2379,7 @@
       }
 
       generatedList.sort((a, b) => b.score - a.score);
-      const targetGames = generatedList.slice(0, requested).map(item => item.game);
+      const targetGames = selectDiverseGames(generatedList, requested);
       const isCapped = targetGames.length < requested;
 
       STATE.generatedGames = targetGames;
