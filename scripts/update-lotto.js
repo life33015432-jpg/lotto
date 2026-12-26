@@ -51,11 +51,21 @@ async function getNumbersFromNaver(round) {
 }
 
 // 2번 검증 채널: 다음(Daum) 모바일 검색 스크래핑
+// 타임아웃이 잦아 15초로 늘리고, 실패 시 1회 재시도한다.
 async function getNumbersFromDaum(round) {
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    const result = await fetchDaumOnce(round);
+    if (result) return result;
+    if (attempt === 1) console.log('  [다음 재시도] 1차 실패, 한 번 더 조회합니다.');
+  }
+  return null;
+}
+
+async function fetchDaumOnce(round) {
   const query = encodeURIComponent(`로또 ${round}회 당첨번호`);
   const url = `https://m.search.daum.net/search?w=tot&q=${query}`;
   try {
-    const res = await fetchWithTimeout(url, 8000, {
+    const res = await fetchWithTimeout(url, 15000, {
       headers: {
         'User-Agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_4 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Mobile/15E148 Safari/604.1',
         'Accept-Language': 'ko-KR,ko;q=0.9',
